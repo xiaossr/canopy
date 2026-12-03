@@ -6,7 +6,15 @@ import PostMeta from "@/components/post-meta";
 import { mdxComponents } from "@/components/mdx-components";
 import { getPostBySlug, type PostType } from "@/lib/posts";
 
-export default function PostArticle({ type, slug, backLabel }: { type: PostType; slug: string; backLabel: string }) {
+export default function PostArticle({
+    type,
+    slug,
+    backLabel,
+}: {
+    type: PostType;
+    slug: string;
+    backLabel: string;
+}) {
     const post = getPostBySlug(type, slug);
     if (!post) notFound();
     return (
@@ -14,9 +22,19 @@ export default function PostArticle({ type, slug, backLabel }: { type: PostType;
             <article className="post-article">
                 <h1>{post.title}</h1>
                 <PostMeta date={post.date} tags={post.tags} />
-                <div className="article-body"><MDXRemote source={post.content} components={mdxComponents} /></div>
+                <div className="article-body">
+                    <MDXRemote
+                        source={post.content}
+                        components={mdxComponents}
+                    />
+                </div>
             </article>
-            <Link href={`/${type}`} className="back-link">{backLabel}</Link>
+            <Link href={`/${type}`} className="back-link">
+                <span className="back-link-arrow" aria-hidden="true">
+                    ←
+                </span>
+                <span className="back-link-label">{backLabel}</span>
+            </Link>
         </PageShell>
     );
 }

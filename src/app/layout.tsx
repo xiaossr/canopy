@@ -8,10 +8,17 @@ export const metadata: Metadata = {
     description: "personal website",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+    children,
+}: Readonly<{ children: React.ReactNode }>) {
     return (
         <html lang="en">
-            <body><div className="site-root"><Backdrop />{children}</div></body>
+            <body>
+                <div className="site-root">
+                    <Backdrop />
+                    {children}
+                </div>
+            </body>
         </html>
     );
 }

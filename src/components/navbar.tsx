@@ -14,11 +14,24 @@ export default function Navbar() {
     const pathname = usePathname();
     return (
         <header className="site-header">
-            <Link href="/" className="site-brand" aria-label="canopy home">canopy<span> .</span></Link>
+            <Link href="/" className="site-brand" aria-label="canopy home">
+                canopy<span> .</span>
+            </Link>
             <nav aria-label="Main navigation">
                 {items.map(({ href, label }) => {
-                    const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-                    return <Link key={href} href={href} aria-current={active ? "page" : undefined}>{label}</Link>;
+                    const active =
+                        href === "/"
+                            ? pathname === "/"
+                            : pathname.startsWith(href);
+                    return (
+                        <Link
+                            key={href}
+                            href={href}
+                            aria-current={active ? "page" : undefined}
+                        >
+                            {label}
+                        </Link>
+                    );
                 })}
             </nav>
         </header>

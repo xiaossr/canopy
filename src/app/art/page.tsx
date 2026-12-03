@@ -14,13 +14,37 @@ export default function ArtPage() {
         <PageShell mainClassName="art-page">
             <header className="art-heading">
                 <h1>art</h1>
-                {years.length > 0 && <span>{years[years.length - 1]}–{years[0]}</span>}
+                {years.length > 0 && (
+                    <span>
+                        {years[years.length - 1]}–{years[0]}
+                    </span>
+                )}
             </header>
-            <div className="art-gallery" aria-label="Drawings, newest first, left to right">
+            <div
+                className="art-gallery"
+                aria-label="Drawings, newest first, left to right"
+            >
                 {artworks.map((image, index) => (
-                    <figure key={image.src} className="artwork" style={{ "--art-ratio": image.width / image.height } as CSSProperties}>
-                        <Image src={image.thumbnailSrc} alt={`${image.name}, ${image.yearKey}`} width={image.width} height={image.height} sizes="(max-width: 400px) 45vw, (max-width: 700px) 40vw, 190px" loading={index < 4 ? "eager" : "lazy"} />
-                        <figcaption className="sr-only">{image.yearKey}</figcaption>
+                    <figure
+                        key={image.src}
+                        className="artwork"
+                        style={
+                            {
+                                "--art-ratio": image.width / image.height,
+                            } as CSSProperties
+                        }
+                    >
+                        <Image
+                            src={image.thumbnailSrc}
+                            alt={`${image.name}, ${image.yearKey}`}
+                            width={image.width}
+                            height={image.height}
+                            sizes="(max-width: 400px) 45vw, (max-width: 700px) 40vw, 190px"
+                            loading={index < 4 ? "eager" : "lazy"}
+                        />
+                        <figcaption className="sr-only">
+                            {image.yearKey}
+                        </figcaption>
                     </figure>
                 ))}
             </div>

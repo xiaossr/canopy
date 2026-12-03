@@ -41,7 +41,10 @@ export default function Backdrop() {
     }, []);
 
     return (
-        <div className={`ocean-backdrop ${pathname === "/" ? "ocean-home" : "ocean-quiet"}`} aria-hidden="true">
+        <div
+            className={`ocean-backdrop ${pathname === "/" ? "ocean-home" : "ocean-quiet"}`}
+            aria-hidden="true"
+        >
             <canvas ref={canvasRef} />
         </div>
     );
