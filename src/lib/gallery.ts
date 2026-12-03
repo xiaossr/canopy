@@ -1,41 +1,43 @@
 import fs from "node:fs";
 import path from "node:path";
+import previews from "@/generated/art-previews.json";
 
-const exts = new Set([".jpg", ".jpeg", ".png"]);
-type Img = { src: string; ts: Date; yearKey: string };
+type Preview = { src: string; width: number; height: number };
+export type Artwork = {
+    src: string;
+    thumbnailSrc: string;
+    width: number;
+    height: number;
+    yearKey: string;
+    name: string;
+};
+const previewIndex: Record<string, Preview> = previews;
 
-export default function getImagesByCreation(
-    subdir: string
-): Record<string, Img[]> {
-    const imgDir = path.join("public", subdir);
-    if (!fs.existsSync(imgDir)) return {};
+export function getArtwork(filename: string): Artwork {
+    const preview = previewIndex[filename];
+    const date = filename.match(/^(\d{4})-\d{2}-\d{2}_\d{6}_/);
+    const yearKey = date?.[1] ?? "Undated";
+    const suffix = filename.replace(/^\d{4}-\d{2}-\d{2}_\d{6}_/, "").replace(/\.[^.]+$/, "");
+    const meaningful = !/^(IMG_|[A-F\d]{8}-)/i.test(suffix);
+    return {
+        src: `/art/${filename}`,
+        thumbnailSrc: preview?.src ?? `/art/${filename}`,
+        width: preview?.width ?? 600,
+        height: preview?.height ?? 800,
+        yearKey,
+        name: meaningful ? suffix.replace(/[_-]/g, " ") : "Drawing",
+    };
+}
 
-    const formatter = new Intl.DateTimeFormat("en-US", {
-        year: "numeric",
-        timeZone: "UTC",
-    });
-
-    const imgs: Img[] = fs
-        .readdirSync(imgDir)
-        .filter((f) => exts.has(path.extname(f).toLowerCase()))
+export default function getImagesByCreation(subdir: string): Record<string, Artwork[]> {
+    const directory = path.join(process.cwd(), "public", subdir);
+    if (!fs.existsSync(directory)) return {};
+    return fs.readdirSync(directory)
+        .filter((name) => /\.(png|jpe?g|webp)$/i.test(name))
         .sort((a, b) => b.localeCompare(a))
-        .map((f) => {
-            const dateMatch = f.match(/^(\d{4}-\d{2}-\d{2}_\d{6})/);
-            let ts = new Date();
-
-            if (dateMatch) {
-                const ds = dateMatch[1]
-                    .replace("_", "T")
-                    .replace(/(\d{2})(\d{2})$/, ":$1:$2");
-                ts = new Date(ds);
-            }
-
-            const yearKey = formatter.format(ts);
-            return { src: `/art/${f}`, ts, yearKey };
-        });
-
-    return imgs.reduce<Record<string, Img[]>>((acc, img) => {
-        (acc[img.yearKey] ||= []).push(img);
-        return acc;
-    }, {});
+        .map(getArtwork)
+        .reduce<Record<string, Artwork[]>>((groups, image) => {
+            (groups[image.yearKey] ||= []).push(image);
+            return groups;
+        }, {});
 }

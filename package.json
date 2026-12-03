@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "sync-images": "python internal/image_add_date.py"
+    "sync-images": "python internal/image_add_date.py",
+    "prepare-art": "python3 internal/generate_art_previews.py"
   },
   "dependencies": {
     "canvas": "^3.2.3",

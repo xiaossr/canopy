@@ -1,48 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import LeafIcon from "@/components/leaf-icon";
+import { usePathname } from "next/navigation";
 
-const links = [
-    { href: "mailto:txw@mit.edu", label: "email" },
-    { href: "https://www.linkedin.com/in/tina-x-wang/", label: "linkedin" },
-    { href: "https://github.com/xiaossr", label: "github" },
+const items = [
+    { href: "/", label: "home" },
+    { href: "/projects", label: "projects" },
+    { href: "/art", label: "art" },
+    { href: "/thoughts", label: "thoughts" },
 ];
 
 export default function Navbar() {
+    const pathname = usePathname();
     return (
-        <header className="bg-background relative top-0 z-50 mb-16 flex w-full items-center justify-between p-3 opacity-90">
-            <Link
-                href="/"
-                className="text-deep-teal hover:text-palm-leaf transition-colors"
-            >
-                canopy .☘︎ ݁˖
-            </Link>
-            <nav className="gap-x-15">
-                {links.map(
-                    ({ href, label }: { href: string; label: string }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            className={`text-deep-teal hover:text-palm-leaf mx-3 text-sm transition-colors`}
-                        >
-                            {label}
-                        </Link>
-                    )
-                )}
+        <header className="site-header">
+            <Link href="/" className="site-brand" aria-label="canopy home">canopy<span> .</span></Link>
+            <nav aria-label="Main navigation">
+                {items.map(({ href, label }) => {
+                    const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+                    return <Link key={href} href={href} aria-current={active ? "page" : undefined}>{label}</Link>;
+                })}
             </nav>
-            <div className="pointer-events-none absolute right-0 bottom-0 left-0">
-                <div className="bg-rule h-px w-full" />
-                <span className="text-palm-leaf absolute -bottom-1.5 left-6">
-                    <LeafIcon className="h-3 w-3" />
-                </span>
-                <span className="text-rule absolute -bottom-1 left-1/3 rotate-12">
-                    <LeafIcon className="h-2.5 w-2.5" />
-                </span>
-                <span className="text-palm-leaf absolute right-10 -bottom-1.5 -rotate-12">
-                    <LeafIcon className="h-3 w-3" />
-                </span>
-            </div>
         </header>
     );
 }
