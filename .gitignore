@@ -42,3 +42,12 @@ next-env.d.ts
 
 # vscode
 .vscode/settings.json
+
+# Room experiment: generated assets are rebuilt before Next.js.
+/public/experiments/room/
+/experiments/room/node_modules/
+/experiments/room/dist/
+/experiments/room/.wrangler/
+/experiments/room/.dev.vars
+/.wrangler/
+/work/

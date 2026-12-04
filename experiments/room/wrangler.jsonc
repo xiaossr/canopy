@@ -1,0 +1,27 @@
+{
+    "name": "room-agent",
+    "main": "dist/worker.js",
+    "compatibility_date": "2026-12-04",
+    "workers_dev": false,
+    "durable_objects": {
+        "bindings": [
+            {
+                "name": "QUOTA",
+                "class_name": "Quota",
+            },
+        ],
+    },
+    "migrations": [
+        {
+            "tag": "v1",
+            "new_sqlite_classes": ["Quota"],
+        },
+    ],
+    "vars": {
+        "GROQ_MODEL": "qwen/qwen3.8-27b",
+        "DAILY_REQUEST_LIMIT": "40",
+    },
+    "observability": {
+        "enabled": false,
+    },
+}

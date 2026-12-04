@@ -15,6 +15,7 @@ export type Post = {
     summary: string;
     tags: string[];
     content: string;
+    demo?: string;
 };
 
 function parsePost(slug: string, fileContents: string): Post {
@@ -27,6 +28,13 @@ function parsePost(slug: string, fileContents: string): Post {
         summary: data.summary ?? "",
         tags: data.tags ?? [],
         content,
+        demo:
+            typeof data.demo === "string" &&
+            data.demo.startsWith("/experiments/") &&
+            !data.demo.includes("..") &&
+            !/[\\?#]/.test(data.demo)
+                ? data.demo
+                : undefined,
     };
 }
 
