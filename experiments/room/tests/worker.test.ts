@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { examples } from "../src/examples";
 
-test("真实 Worker 运行时：代理、错误、额度并发与每日上限", async (t) => {
+test("真实 Worker 运行时：代理、错误与独立冷却", async (t) => {
     let upstreamCalls = 0;
+    let upstreamStatus = 200;
     const mf = new Miniflare(
         convertV4MiniflareOptions({
             modules: true,
@@ -26,6 +27,8 @@ test("真实 Worker 运行时：代理、错误、额度并发与每日上限", 
                 assert.equal(payload.model, "qwen/qwen3.8-27b");
                 assert.equal(payload.max_completion_tokens, 1600);
                 assert.equal(payload.tools, undefined);
+                if (upstreamStatus === 429)
+                    return new Response(null, { status: 429 });
                 const plan = {
                     ...examples[3].plan,
                     actions: examples[3].plan.actions.map((action) =>
@@ -145,8 +148,6 @@ test("真实 Worker 运行时：代理、错误、额度并发与每日上限", 
                 .fetch("https://quota/reserve", {
                     method: "POST",
                     body: JSON.stringify({
-                        dailyRequestLimit: 40,
-                        reservedTokens: 1000,
                         visitorId: "a".repeat(64),
                         ...body,
                     }),
@@ -159,13 +160,9 @@ test("真实 Worker 运行时：代理、错误、额度并发与每日上限", 
                             retryAfter?: number;
                         }>
                 );
-        await t.test("无效的预留不能降低预算或占用额度", async () => {
+        await t.test("非法访客标识不占用冷却", async () => {
             assert.equal(
-                (await call("invalid", { reservedTokens: -1 })).allowed,
-                false
-            );
-            assert.equal(
-                (await call("invalid", { reservedTokens: 0 })).allowed,
+                (await call("invalid", { visitorId: "invalid" })).allowed,
                 false
             );
             assert.equal((await call("invalid", {})).allowed, true);
@@ -176,25 +173,19 @@ test("真实 Worker 运行时：代理、错误、额度并发与每日上限", 
             );
             assert.equal(outcomes.filter((x) => x.allowed).length, 1);
         });
-        await t.test("不同访客可同时提交，全站每日上限仍不能超放", async () => {
-            const independent = await Promise.all(
-                Array.from({ length: 10 }, (_, i) =>
-                    call("independent", {
-                        visitorId: i.toString(16).repeat(64),
-                    })
-                )
-            );
-            assert.equal(independent.filter((x) => x.allowed).length, 10);
-            const capped = await Promise.all(
-                Array.from({ length: 10 }, (_, i) =>
-                    call("capped", {
-                        visitorId: i.toString(16).repeat(64),
-                        dailyRequestLimit: 2,
-                    })
-                )
-            );
-            assert.equal(capped.filter((x) => x.allowed).length, 2);
-        });
+        await t.test(
+            "不同访客独立提交，超过四十次也不触发站内每日上限",
+            async () => {
+                const outcomes = await Promise.all(
+                    Array.from({ length: 45 }, (_, i) =>
+                        call("independent", {
+                            visitorId: i.toString(16).padStart(64, "0"),
+                        })
+                    )
+                );
+                assert.equal(outcomes.filter((x) => x.allowed).length, 45);
+            }
+        );
         await t.test("十五秒后恢复；被拒绝的重试不延长冷却", async () => {
             assert.equal((await call("expiry", {})).allowed, true);
             await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -204,24 +195,17 @@ test("真实 Worker 运行时：代理、错误、额度并发与每日上限", 
             await new Promise((resolve) => setTimeout(resolve, 14100));
             assert.equal((await call("expiry", {})).allowed, true);
         });
-        await t.test("每日请求上限和保守令牌预算均为硬上限", async () => {
-            assert.equal(
-                (await call("daily", { dailyRequestLimit: 1 })).allowed,
-                true
+        await t.test("供应商限流仍明确显示，不重试或切换模型", async () => {
+            upstreamStatus = 429;
+            const before = upstreamCalls;
+            const response = await send(
+                { instruction: "收拾房间" },
+                "https://example.test",
+                ""
             );
-            assert.equal(
-                (
-                    await call("daily", {
-                        dailyRequestLimit: 1,
-                        visitorId: "b".repeat(64),
-                    })
-                ).allowed,
-                false
-            );
-            assert.equal(
-                (await call("tokens", { reservedTokens: 150001 })).allowed,
-                false
-            );
+            assert.equal(response.status, 429);
+            assert.match(await response.text(), /免费模型额度暂时不足/);
+            assert.equal(upstreamCalls, before + 1);
         });
     } finally {
         await mf.dispose();

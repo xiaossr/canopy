@@ -19,7 +19,6 @@
     ],
     "vars": {
         "GROQ_MODEL": "qwen/qwen3.8-27b",
-        "DAILY_REQUEST_LIMIT": "40",
     },
     "observability": {
         "enabled": false,

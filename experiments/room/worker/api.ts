@@ -2,13 +2,7 @@ import { z } from "zod";
 import { identifyVisitor } from "./visitor";
 import { API_PATHS, MAX_INSTRUCTION_CHARACTERS } from "../src/config";
 import { countCharacters } from "../src/room";
-import {
-    completePlan,
-    completionPayload,
-    reservedTokens,
-    ModelError,
-    MODEL,
-} from "./groq";
+import { completePlan, completionPayload, ModelError, MODEL } from "./groq";
 import { json, unavailable, readRequestBody } from "./http";
 
 export type Env = {
@@ -16,7 +10,6 @@ export type Env = {
     RATE_SECRET?: string;
     QUOTA?: DurableObjectNamespace;
     GROQ_MODEL?: string;
-    DAILY_REQUEST_LIMIT?: string;
 };
 type ConfiguredEnv = Env &
     Required<Pick<Env, "GROQ_API_KEY" | "RATE_SECRET" | "QUOTA">>;
@@ -41,28 +34,17 @@ function isConfigured(env: Env): env is ConfiguredEnv {
 
 async function reserve(
     visitorId: string,
-    payload: string,
     env: ConfiguredEnv
 ): Promise<Response | null> {
     const quota = env.QUOTA.get(env.QUOTA.idFromName("global"));
     const response = await quota.fetch(
         new Request("https://quota/reserve", {
             method: "POST",
-            body: JSON.stringify({
-                visitorId,
-                dailyRequestLimit: Math.max(
-                    1,
-                    Math.min(
-                        40,
-                        Math.floor(Number(env.DAILY_REQUEST_LIMIT) || 40)
-                    )
-                ),
-                reservedTokens: reservedTokens(payload),
-            }),
+            body: JSON.stringify({ visitorId }),
         })
     );
     if (!response.ok)
-        return unavailable("额度检查暂时不可用，请观看离线示例。");
+        return unavailable("请求频率检查暂时不可用，请稍后再试。");
     const reservation = (await response.json()) as {
         allowed: boolean;
         status?: number;
@@ -123,7 +105,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         const visitor = await identifyVisitor(request, env.RATE_SECRET);
         setCookie = visitor.setCookie;
         const payload = completionPayload(instruction);
-        const denial = await reserve(visitor.visitorId, payload, env);
+        const denial = await reserve(visitor.visitorId, env);
         if (denial) return respond(denial);
         return respond(
             json({ plan: await completePlan(payload, env.GROQ_API_KEY) })

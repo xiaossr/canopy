@@ -53,14 +53,6 @@ export function completionPayload(instruction: string): string {
     });
 }
 
-export function reservedTokens(payload: string): number {
-    // Reserve by UTF-8 byte count plus the output limit and framing allowance.
-    // This intentionally overestimates usage; unknown upstream usage is not refunded.
-    return (
-        new TextEncoder().encode(payload).byteLength + MAX_OUTPUT_TOKENS + 512
-    );
-}
-
 export async function completePlan(
     payload: string,
     apiKey: string
