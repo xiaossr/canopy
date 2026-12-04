@@ -22,6 +22,13 @@ export default function PostArticle({
             <article className="post-article">
                 <h1>{post.title}</h1>
                 <PostMeta date={post.date} tags={post.tags} />
+                {post.demo && (
+                    <p className="project-demo-link">
+                        <a href={post.demo} lang="zh-CN">
+                            开始实验
+                        </a>
+                    </p>
+                )}
                 <div className="article-body">
                     <MDXRemote
                         source={post.content}

@@ -846,3 +846,8 @@ a:focus-visible {
         transition: none !important;
     }
 }
+
+/* A full-document link isolates interactive projects from the site's backdrop. */
+.project-demo-link { margin: 28px 0 0; }
+.project-demo-link a { display: inline-block; border: 1px solid var(--rule); padding: 10px 22px; color: var(--blue); font-size: 16px; text-decoration: none; }
+.project-demo-link a:hover { border-color: var(--blue); }

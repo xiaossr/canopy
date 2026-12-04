@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "build": "npm run build:room && next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "sync-images": "python internal/image_add_date.py",
-    "prepare-art": "python3 internal/generate_art_previews.py"
+    "prepare-art": "python3 internal/generate_art_previews.py",
+    "build:room": "npm ci --prefix experiments/room --include=dev && npm run build:website --prefix experiments/room"
   },
   "dependencies": {
     "canvas": "^3.2.3",
