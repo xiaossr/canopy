@@ -94,7 +94,7 @@ test("真实 Worker 运行时：代理、错误、额度并发与每日上限", 
                 const data = (await response.json()) as {
                     plan: { actions: unknown[] };
                 };
-                assert.equal(data.plan.actions.length, 4);
+                assert.equal(data.plan.actions.length, 9);
                 assert.equal(upstreamCalls, 1);
                 assert.equal(
                     (await send({ instruction: "再整理一次" })).status,

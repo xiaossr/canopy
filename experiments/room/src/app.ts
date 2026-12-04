@@ -223,9 +223,10 @@ export class Experiment {
             this.model.room = { ...attempt.state };
             this.model.current = attempt;
             if (record) this.model.history = [...this.model.history, attempt];
-            this.model.actionText = attempt.plan.clarificationNeeded
-                ? "需要补充说明，房间尚未改变。"
-                : `本次整理结束，共移动 ${attempt.events.length} 次。`;
+            this.model.actionText =
+                attempt.plan.outcome === "unexecutable"
+                    ? "这条指令在房间里无法执行。"
+                    : `本次整理结束，共移动 ${attempt.events.length} 次。`;
         } catch {
             this.model.room = initialState();
             this.model.message = "回放暂时中断，房间已恢复原状。";

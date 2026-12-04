@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { API_PATHS } from "./config";
+import { API_PATHS, REQUEST_TIMEOUT_MS } from "./config";
 import { validatePlan, type Plan } from "./room";
 
 const statusSchema = z.object({ live: z.boolean() });
@@ -37,7 +37,7 @@ export async function requestPlan(instruction: string): Promise<Plan> {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ instruction }),
-            signal: AbortSignal.timeout(23000),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         const data = responseSchema.parse(await response.json());
         if (!response.ok) {
@@ -49,6 +49,15 @@ export async function requestPlan(instruction: string): Promise<Plan> {
         return validatePlan(data.plan);
     } catch (error) {
         if (error instanceof PlanRequestError) throw error;
+        if (
+            error instanceof Error &&
+            (error.name === "TimeoutError" || error.name === "AbortError")
+        ) {
+            throw new PlanRequestError(
+                "等待已超过十八秒，房间尚未改变。请稍后再试。",
+                true
+            );
+        }
         // Never expose browser errors or an upstream HTML response in the Chinese UI.
         throw new PlanRequestError(
             "这次未能取得完整方案，房间尚未改变。请稍后再试。"

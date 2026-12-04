@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODEL_TIMEOUT_MS } from "../src/config";
 import { validatePlan, type Plan } from "../src/room";
 import { outputSchema, SYSTEM_PROMPT } from "./prompt";
 
@@ -64,18 +65,29 @@ export async function completePlan(
     payload: string,
     apiKey: string
 ): Promise<Plan> {
-    const response = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-            method: "POST",
-            headers: {
-                Authorization: `Bearer ${apiKey}`,
-                "Content-Type": "application/json",
-            },
-            signal: AbortSignal.timeout(20_000),
-            body: payload,
+    let response: Response;
+    try {
+        response = await fetch(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    "Content-Type": "application/json",
+                },
+                signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+                body: payload,
+            }
+        );
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            (error.name === "TimeoutError" || error.name === "AbortError")
+        ) {
+            throw new ModelError("模型在十五秒内未返回方案，房间尚未改变。");
         }
-    );
+        throw error;
+    }
     if (response.status === 429)
         throw new ModelError(
             "免费模型额度暂时不足，可以稍后再试，或观看离线示例。",

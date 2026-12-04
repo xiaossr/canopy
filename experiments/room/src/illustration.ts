@@ -21,6 +21,10 @@ function object(id: ItemId) {
             return svg`<rect x="-18" y="-22" width="36" height="44" fill="#f6f1e6"/><path d="M-11-12H10M-11-5H12M-11 2H5M-11 9H10" opacity=".4"/>`;
         case "receipt":
             return svg`<path d="M-11-23H11V23l-4-3-4 3-3-3-4 3-3-3-4 3Z" fill="#f6f1e6"/><path d="M-6-14H6M-6-7H6M-6 0H4M-6 10H6" opacity=".4"/>`;
+        case "jar":
+            return svg`<circle r="20" fill="#d6dfd0" fill-opacity=".65"/><circle r="15" fill="#f1eee2"/><circle cx="-6" cy="-3" r="5" fill="#b5a27e"/><circle cx="6" cy="5" r="5" fill="#a6b296"/><circle cx="6" cy="-7" r="4" fill="#c8b899"/><path d="M-7-5v4M-4-4v3M5 3v4M8 3v4" stroke-width=".7"/><path d="M-15 13q5 7 15 7" stroke="#aaa58b" stroke-width="3"/>`;
+        case "box":
+            return svg`<rect x="-25" y="-20" width="50" height="40" fill="#c9b995"/><path d="M-25-20v-11h50v11" fill="#dacbad"/><rect x="-19" y="-13" width="37" height="25" fill="#ede5d2"/><path d="m-19-13 19 13 18-13M-19 12l12-10M18 12 7 2" fill="none"/><path d="M-25 17h50" opacity=".4"/>`;
     }
 }
 
@@ -36,10 +40,7 @@ export function roomIllustration(
     <path d="M92 67H756V238M756 328V476H92V67" fill="none" stroke="#666f5d" stroke-width="2"/>
     <path d="M92 73H750V238M750 328V470H98V73" fill="none" stroke="#c0c3b4" stroke-width=".75"/>
     <path d="M392 67h124" stroke="#f3efe5" stroke-width="5"/><path d="M392 64h124M392 70h124M454 64v6" stroke="#8f9d83"/>
-    <g><rect x="126" y="99" width="240" height="45" fill="#ded5c0"/><path d="M126 134h240" fill="none"/>
-      <rect x="140" y="107" width="11" height="25" fill="#a4af96"/><rect x="155" y="103" width="13" height="29" fill="#c7b68c"/><rect x="173" y="106" width="9" height="26" fill="#bac1a9"/><rect x="187" y="103" width="14" height="29" fill="#e5dfcb"/>
-      <path d="M207 107h10v25h-10Z" fill="#909e84"/>
-    </g>
+    <g><rect x="126" y="99" width="240" height="65" fill="#ded5c0"/><path d="M126 158h240" fill="none"/></g>
     <g><rect x="448" y="105" width="250" height="90" rx="2" fill="#dfd3b8"/><path d="M448 189h250" stroke="#c5b996"/>
       <circle cx="672" cy="126" r="12" fill="#8c9b7d"/><circle cx="672" cy="126" r="5" fill="#aab69b" stroke="none"/>
       <rect x="552" y="213" width="67" height="57" rx="4" fill="#d0c4a7"/><path d="M552 260h67" stroke="#a99f83"/>
@@ -54,7 +55,7 @@ export function roomIllustration(
     <path d="M756 238v88" stroke="#c0c6b6" stroke-dasharray="3 5"/>
   </g>
   <g class="furniture-labels" fill="#848d78" text-anchor="middle" font-size="13" letter-spacing="2">
-    <text x="246" y="164">书架</text><text x="573" y="93">书桌</text><text x="209" y="458">矮榻</text><text x="688" y="461">垃圾桶</text><text x="818" y="353">门外</text>
+    <text x="246" y="184">书架</text><text x="573" y="93">书桌</text><text x="209" y="458">矮榻</text><text x="688" y="461">垃圾桶</text><text x="818" y="353">门外</text>
   </g>
   <g class="room-items">${repeat(
       itemIds,

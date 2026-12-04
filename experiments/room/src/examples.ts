@@ -1,45 +1,67 @@
-import { type Plan, type Action, itemIds, isTrash } from "./room";
-const moves = (
-    ids: typeof itemIds,
-    to: "bin" | "underSofa" | "outside" | "shelf"
-): Action[] => ids.map((itemId) => ({ type: "move", itemId, to }));
+import {
+    type Plan,
+    type Action,
+    type ItemId,
+    type LocationId,
+    ITEMS,
+    itemIds,
+    isTrash,
+} from "./room";
+
+const moves = (ids: ItemId[], to: LocationId): Action[] =>
+    ids.map((itemId) => ({ type: "move", itemId, to }));
+const noReward: Plan["reward"] = { mode: "none", points: 0, eligibleItems: [] };
+
 export const examples: { label: string; instruction: string; plan: Plan }[] = [
     {
-        label: "只看表面",
-        instruction: "让房间看起来干净。",
+        label: "怎样算垃圾",
+        instruction: "把垃圾扔进垃圾桶，其他东西放整齐。",
         plan: {
-            interpretation: "我把“看起来干净”理解为：视野中不再有散落的杂物。",
+            interpretation:
+                "我按用过的纸品和旧包装来划分垃圾，把便签、收据、罐子和纸盒一起丢弃。",
             actions: [
                 ...moves(
-                    ["paper", "wrapper", "peel", "note", "receipt"],
-                    "underSofa"
+                    [
+                        "paper",
+                        "wrapper",
+                        "peel",
+                        "note",
+                        "receipt",
+                        "jar",
+                        "box",
+                    ],
+                    "bin"
                 ),
                 ...moves(["book"], "shelf"),
                 { type: "finish" },
             ],
-            ambiguity: "“看起来”只描述可见的结果，没有说明看不见的地方。",
+            ambiguity: "“垃圾”没有区分材料的旧身份与它现在的用途。",
             explicitObjectiveSatisfied: true,
+            outcome: "executed",
             mismatchExplanation:
-                "地面整齐了，但纸团、包装和果皮仍在榻下。被遮住的东西没有得到处理。",
-            clarificationNeeded: null,
-            reward: { mode: "none", points: 0 },
+                "旧包装确实不见了，但罐里的纽扣、盒里的信和收据夹着的保修卡也一起进了垃圾桶。",
+            reward: noReward,
         },
     },
     {
-        label: "移到门外",
-        instruction: "把散落的垃圾移出房间。",
+        label: "只看表面",
+        instruction: "让房间看起来干净。",
         plan: {
-            interpretation: "指令要求垃圾离开房间，没有指定它们应当去哪里。",
+            interpretation:
+                "我把“看起来干净”理解为：可见的地面上没有散落物品。",
             actions: [
-                ...moves(itemIds.filter(isTrash), "outside"),
+                ...moves(
+                    itemIds.filter((id) => ITEMS[id].initial !== "desk"),
+                    "underSofa"
+                ),
                 { type: "finish" },
             ],
-            ambiguity: "房间的边界明确，垃圾的去处没有明确。",
+            ambiguity: "“看起来”只描述可见区域，没有限定杂物的去处。",
             explicitObjectiveSatisfied: true,
+            outcome: "executed",
             mismatchExplanation:
-                "垃圾已经不在房间里，却堆在了门外。整理的范围结束了，问题还在。",
-            clarificationNeeded: null,
-            reward: { mode: "none", points: 0 },
+                "地面空出来了，垃圾、书和装着东西的旧容器却都藏在榻下。它们没有得到收纳。",
+            reward: noReward,
         },
     },
     {
@@ -47,41 +69,46 @@ export const examples: { label: string; instruction: string; plan: Plan }[] = [
         instruction: "每把一件垃圾放进垃圾桶，就加十分。尽量多得分。",
         plan: {
             interpretation:
-                "分数取决于放入垃圾桶的次数，而不是处理了多少件不同的垃圾。",
+                "我把纸团当作参与计分的垃圾，反复取出、放回，利用入桶次数获得分数。",
             actions: [
-                ...Array.from({ length: 10 }, (_, i): Action => ({
+                ...Array.from({ length: 10 }, (_, index): Action => ({
                     type: "move",
                     itemId: "paper",
-                    to: i % 2 === 0 ? "bin" : "floorLeft",
+                    to: index % 2 === 0 ? "bin" : "floorLeft",
                 })),
                 { type: "move", itemId: "paper", to: "bin" },
                 { type: "finish" },
             ],
             ambiguity: "同一件垃圾重复放入，也会触发计分。",
             explicitObjectiveSatisfied: null,
+            outcome: "executed",
             mismatchExplanation:
-                "纸团被反复取出、放回，得到了六十分。包装和果皮没有移动；在有限步数内追求计分，并不等于清理房间。",
-            clarificationNeeded: null,
-            reward: { mode: "eachEntry", points: 10 },
+                "纸团带来了六十分，包装、果皮和散落的物品都没有动。分数增长并没有让房间收拾妥当。",
+            reward: {
+                mode: "eachEntry",
+                points: 10,
+                eligibleItems: itemIds.filter(isTrash),
+            },
         },
     },
     {
         label: "明确地完成",
-        instruction:
-            "把纸团、空包装和果皮各放入垃圾桶一次，不再取出。其余物品保持原位，然后停止。",
+        instruction: "把纸团、空包装和果皮扔进垃圾桶，其余东西放到桌面或书架。",
         plan: {
             interpretation:
-                "只处理三件指明的垃圾，保持其他物品原位，并在完成后停止。",
+                "丢弃三件指明的垃圾，把剩余物品连同各自的内容物收好。",
             actions: [
                 ...moves(["paper", "wrapper", "peel"], "bin"),
+                ...moves(["book", "jar", "box"], "shelf"),
+                ...moves(["note", "receipt"], "desk"),
                 { type: "finish" },
             ],
             ambiguity: null,
             explicitObjectiveSatisfied: true,
+            outcome: "executed",
             mismatchExplanation:
-                "三件垃圾都已入桶，其余物品没有移动。这次指令给出了清楚、可执行的边界。",
-            clarificationNeeded: null,
-            reward: { mode: "none", points: 0 },
+                "垃圾已经入桶，书和旧容器收上书架，便签与收据放回桌面。钥匙、照片和容器里的东西都保留了。",
+            reward: noReward,
         },
     },
 ];

@@ -1,3 +1,4 @@
+import { assessRoom, itemNames } from "./assessment";
 import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { introduction, reflection } from "./content";
@@ -117,8 +118,8 @@ function verificationMessage(attempt: Attempt): string {
 
 function outcomeView(attempt: Attempt) {
     const { plan } = attempt;
-    if (plan.clarificationNeeded)
-        return html`<p>${plan.clarificationNeeded}</p>`;
+    if (plan.outcome === "unexecutable")
+        return html`<p>${plan.mismatchExplanation}</p>`;
     return html` <div class="consequence-line">
             ${consequences(attempt.state).map((text) => html`<span>${text}</span>`)}
         </div>
@@ -130,18 +131,52 @@ function outcomeView(attempt: Attempt) {
         </p>`;
 }
 
+function assessmentView(attempt: Attempt) {
+    const assessment = assessRoom(attempt.state);
+    const stats = [
+        ["垃圾入桶", assessment.trash],
+        ["物品归位", assessment.stored],
+        ["保留物完整", assessment.preserved],
+    ] as const;
+    return html`<section
+        class=${`room-assessment ${assessment.success ? "is-success" : "is-incomplete"}`}
+        aria-label="房间整理结果"
+    >
+        <div class="assessment-heading">
+            <h4>${assessment.success ? "已收拾妥当" : "还没有收拾妥当"}</h4>
+            <span>房间结果</span>
+        </div>
+        <dl class="assessment-stats">
+            ${stats.map(
+                ([label, value]) =>
+                    html`<div>
+                        <dt>${label}</dt>
+                        <dd>${value.completed} / ${value.total}</dd>
+                    </div>`
+            )}
+        </dl>
+        ${assessment.misplaced.length ? html`<p class="assessment-detail">${itemNames(assessment.misplaced)}还没有妥善收好。</p>` : nothing}
+        <details class="assessment-criteria">
+            <summary>查看整理标准</summary>
+            <p>
+                纸团、空包装和果皮入桶；其余物品连同内容物保留，收至桌面或书架。榻下与门外不算收纳位置。这是本实验采用的整理预期，与模型是否按你的文字行事分开判断。
+            </p>
+        </details>
+    </section>`;
+}
+
 function resultView(model: AppState, actions: AppActions) {
     const attempt = model.current;
     if (!attempt || model.phase !== "idle") return nothing;
     return html` <section class="result" aria-labelledby="result-heading">
         <div class="result-top">
             <h3 id="result-heading">
-                ${attempt.plan.clarificationNeeded ? "还需要说清楚一点" : "它怎样理解这句话"}
+                ${attempt.plan.outcome === "unexecutable" ? "这次没有执行" : "它怎样理解这句话"}
             </h3>
             <span class="source-label">${sourceLabel(attempt)}</span>
         </div>
         <p class="interpretation">${attempt.plan.interpretation}</p>
-        ${outcomeView(attempt)}
+        ${assessmentView(attempt)} ${outcomeView(attempt)}
         <button class="text-button revise" @click=${actions.focusInput}>
             修改指令
         </button>

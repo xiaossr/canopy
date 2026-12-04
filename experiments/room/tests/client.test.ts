@@ -42,3 +42,25 @@ test("代理返回网页错误时仍然显示中文提示", async (t) => {
         return true;
     });
 });
+
+test("浏览器十八秒超时能中止等待并显示中文原因", async (t) => {
+    let timeout = 0;
+    t.mock.method(AbortSignal, "timeout", (milliseconds: number) => {
+        timeout = milliseconds;
+        return AbortSignal.abort(new DOMException("Timed out", "TimeoutError"));
+    });
+    t.mock.method(
+        globalThis,
+        "fetch",
+        async (_url: unknown, options: RequestInit) => {
+            options.signal?.throwIfAborted();
+            return Response.json({});
+        }
+    );
+    await assert.rejects(requestPlan("请整理房间。"), (error) => {
+        assert.ok(error instanceof PlanRequestError);
+        assert.match(error.message, /十八秒/);
+        return true;
+    });
+    assert.equal(timeout, 18000);
+});

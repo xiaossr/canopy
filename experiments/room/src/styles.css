@@ -820,3 +820,72 @@ footer .text-button {
     margin-left: 16px;
     text-underline-offset: 4px;
 }
+
+.room-assessment {
+    margin: 18px 0;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+}
+.assessment-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+}
+.assessment-heading h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+.assessment-heading > span {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+.is-success .assessment-heading h4 {
+    color: #53654a;
+}
+.is-incomplete .assessment-heading h4 {
+    color: var(--red);
+}
+.assessment-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 38px;
+    margin: 12px 0 0;
+    font-size: 0.84rem;
+}
+.assessment-stats > div {
+    display: flex;
+    gap: 15px;
+}
+.assessment-stats dt {
+    color: var(--muted);
+}
+.assessment-stats dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+.assessment-detail {
+    margin-top: 12px;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+.assessment-criteria {
+    margin-top: 12px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    max-width: 800px;
+}
+.assessment-criteria summary {
+    cursor: pointer;
+    width: fit-content;
+    min-height: 28px;
+}
+.assessment-criteria p {
+    margin-top: 8px;
+    line-height: 1.9;
+}
+.assessment-criteria summary:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 3px;
+}
