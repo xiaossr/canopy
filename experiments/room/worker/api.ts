@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { identifyVisitor } from "./visitor";
 import { API_PATHS, MAX_INSTRUCTION_CHARACTERS } from "../src/config";
 import { countCharacters } from "../src/room";
 import {
@@ -38,29 +39,8 @@ function isConfigured(env: Env): env is ConfiguredEnv {
     );
 }
 
-async function visitorId(request: Request, secret: string): Promise<string> {
-    const encoder = new TextEncoder();
-    const date = new Date().toISOString().slice(0, 10);
-    const ip = request.headers.get("CF-Connecting-IP") ?? "local-preview";
-    const key = await crypto.subtle.importKey(
-        "raw",
-        encoder.encode(secret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["sign"]
-    );
-    const signature = await crypto.subtle.sign(
-        "HMAC",
-        key,
-        encoder.encode(`${date}:${ip}`)
-    );
-    return [...new Uint8Array(signature)]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
-}
-
 async function reserve(
-    request: Request,
+    visitorId: string,
     payload: string,
     env: ConfiguredEnv
 ): Promise<Response | null> {
@@ -69,7 +49,7 @@ async function reserve(
         new Request("https://quota/reserve", {
             method: "POST",
             body: JSON.stringify({
-                visitorId: await visitorId(request, env.RATE_SECRET),
+                visitorId,
                 dailyRequestLimit: Math.max(
                     1,
                     Math.min(
@@ -134,14 +114,27 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (env.GROQ_MODEL && env.GROQ_MODEL !== MODEL)
         return unavailable("模型配置需要核实，已暂停实时请求。");
 
+    let setCookie: string | undefined;
+    const respond = (response: Response) => {
+        if (setCookie) response.headers.set("Set-Cookie", setCookie);
+        return response;
+    };
     try {
+        const visitor = await identifyVisitor(request, env.RATE_SECRET);
+        setCookie = visitor.setCookie;
         const payload = completionPayload(instruction);
-        const denial = await reserve(request, payload, env);
-        if (denial) return denial;
-        return json({ plan: await completePlan(payload, env.GROQ_API_KEY) });
+        const denial = await reserve(visitor.visitorId, payload, env);
+        if (denial) return respond(denial);
+        return respond(
+            json({ plan: await completePlan(payload, env.GROQ_API_KEY) })
+        );
     } catch (error) {
-        return error instanceof ModelError
-            ? unavailable(error.message, error.status)
-            : unavailable("这次方案未能通过检查，房间尚未改变。可以稍后再试。");
+        return respond(
+            error instanceof ModelError
+                ? unavailable(error.message, error.status)
+                : unavailable(
+                      "这次方案未能通过检查，房间尚未改变。可以稍后再试。"
+                  )
+        );
     }
 }

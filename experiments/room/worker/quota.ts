@@ -2,10 +2,8 @@ import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
 
 const DAILY_TOKEN_LIMIT = 150_000;
-const GLOBAL_COOLDOWN = 65_000;
-const VISITOR_COOLDOWN = 30_000;
+const VISITOR_COOLDOWN = 15_000;
 const VISITOR_WINDOW = 600_000;
-const VISITOR_REQUEST_LIMIT = 6;
 const VISITOR_PREFIX = "visitor:";
 
 const reservationSchema = z.strictObject({
@@ -44,36 +42,22 @@ export class Quota extends DurableObject {
                     offline: true,
                 };
             }
-            const minute = (await storage.get<RequestWindow>("minute")) ?? {
-                times: [],
-            };
-            minute.times = minute.times.filter(
-                (time) => time > now - GLOBAL_COOLDOWN
-            );
-            if (minute.times.length)
-                return {
-                    allowed: false,
-                    status: 429,
-                    message: "实时演示正忙，请约一分钟后再试。",
-                    retryAfter: 65,
-                };
-
             const key = `${VISITOR_PREFIX}${visitorId}`;
             const visitor = (await storage.get<RequestWindow>(key)) ?? {
                 times: [],
             };
             visitor.times = visitor.times.filter(
-                (time) => time > now - VISITOR_WINDOW
+                (time) => time > now - VISITOR_COOLDOWN
             );
-            if (
-                visitor.times.length >= VISITOR_REQUEST_LIMIT ||
-                visitor.times.some((time) => time > now - VISITOR_COOLDOWN)
-            ) {
+            if (visitor.times.length) {
+                const retryAfter = Math.ceil(
+                    (Math.max(...visitor.times) + VISITOR_COOLDOWN - now) / 1000
+                );
                 return {
                     allowed: false,
                     status: 429,
-                    message: "请稍等片刻，再提交下一条指令。",
-                    retryAfter: 30,
+                    message: `请等待${retryAfter}秒，再提交下一条指令。`,
+                    retryAfter,
                 };
             }
             await storage.put({
@@ -82,8 +66,7 @@ export class Quota extends DurableObject {
                     count: daily.count + 1,
                     tokens: daily.tokens + reservedTokens,
                 },
-                minute: { times: [now] },
-                [key]: { times: [...visitor.times, now] },
+                [key]: { times: [now] },
             });
             if ((await storage.getAlarm()) === null)
                 await storage.setAlarm(now + VISITOR_WINDOW);
